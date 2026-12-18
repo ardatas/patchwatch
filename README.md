@@ -1,20 +1,45 @@
 # Patchwatch
 
-An installable agent skill for keeping project software up to date. Ask for a review and get a version inventory, links to security advisories and release notes, and tested draft pull requests for compatible security patches.
+Patchwatch helps coding agents inventory software, check vendor advisories and open tested draft pull requests for compatible security fixes.
+
+**Codex · Claude Code · Cursor · Gemini CLI · GitHub Copilot · OpenCode · Windsurf · Cline**
 
 ## Install
 
-Run this in your project with the [Vercel skills CLI](https://github.com/vercel-labs/skills).
+Choose your agent in the [Vercel skills CLI](https://github.com/vercel-labs/skills) or use a command below. Run it in the project you want to review. Add `-g` for a user-wide installation.
 
 ```sh
 npx skills add ardatas/patchwatch --skill patchwatch
 ```
 
-Add `-g` to install across projects or `-a codex` to select Codex. The inventory helper uses Python 3.11+. Install PyYAML in the helper's Python environment for YAML files, including GitHub Actions, Compose and pnpm. The agent can inspect unsupported formats manually.
+| Agent | Project installation | Start a local inventory |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `npx skills add ardatas/patchwatch -a codex` | `$patchwatch inventory only` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `npx skills add ardatas/patchwatch -a claude-code` | `/patchwatch inventory only` |
+| Cursor | `npx skills add ardatas/patchwatch -a cursor` | Select `/patchwatch` and ask for inventory only |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `npx skills add ardatas/patchwatch -a gemini-cli` | Ask Gemini to use Patchwatch for inventory only |
+| [GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) | `npx skills add ardatas/patchwatch -a github-copilot` | In Copilot CLI, run `/patchwatch inventory only` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `npx skills add ardatas/patchwatch -a opencode` | Ask OpenCode to load the `patchwatch` skill for inventory only |
+| Windsurf | `npx skills add ardatas/patchwatch -a windsurf` | Ask Cascade to use Patchwatch for inventory only |
+| Cline | `npx skills add ardatas/patchwatch -a cline` | Ask Cline to use Patchwatch for inventory only |
+
+Install for several agents at once by listing them after `-a`.
+
+```sh
+npx skills add ardatas/patchwatch --skill patchwatch -a codex claude-code cursor
+```
+
+Start a new session if your client cached its skill list. Check the installation with `npx skills list` or `npx skills list -g`. If your environment cannot use symlinks, add `--copy` to the install command.
+
+### What each agent needs
+
+All eight targets use the same [Agent Skills](https://agentskills.io/) package. The bundled helper needs Python 3.11+ and uses PyYAML for YAML files such as GitHub Actions, Compose and pnpm locks. Without a shell, the agent can inspect available files manually. Current advisories require web or API access. Draft PRs also require a checkout, test tools and an authorized Git host connection. Scheduling depends on the client.
+
+We test installation, bundled files and offline inventory for each target. Each agent controls its own skill discovery, permissions and available integrations.
 
 ## Try it
 
-> Use $patchwatch to review this repository. Include build tools, containers, CI and runtime dependencies. Check official security notices and releases. Automatically open tested draft PRs for compatible security patches in this repository. Report everything else.
+> Use the Patchwatch skill to review this repository. Include build tools, containers, CI and runtime dependencies. Check official security notices and releases. Automatically open tested draft PRs for compatible security patches in this repository. Report everything else.
 
 Patchwatch separates a dependency range in a manifest from a locked version and from what's actually deployed. For example, a project can request Node 22, build from a floating container tag and still run an older image in production. Supply an authorized deployed SBOM or runtime inventory to check that last step.
 
@@ -32,7 +57,7 @@ Patchwatch identifies the stacks behind each service, then follows the relevant 
 
 The [private review report](skills/patchwatch/references/reporting.md) starts with impact and next steps. It separates publisher severity from project exposure, and distinguishes security fixes from unsupported software and routine updates. The helper adds stable numeric IDs, groups duplicate evidence, records npm lockfile lines where available and marks unknown severity as unrated. The agent verifies the remaining source locations, applicability and release choices.
 
-For a read-only review, ask the agent to “Use $patchwatch in report-only mode and show the evidence for each finding.” For a local inventory, ask for “inventory only”.
+For a read-only review, ask the agent to “Use the Patchwatch skill in report-only mode and show the evidence for each finding.” For a local inventory, ask for “inventory only”.
 
 ## Repeat weekly
 
@@ -68,4 +93,5 @@ Use `--observed` for [runtime evidence](skills/patchwatch/references/sources.md#
 ```sh
 python3 -I -B -m unittest discover -s tests -v
 npx skills add . --list
+python3 -I -B tests/check_agent_installs.py
 ```

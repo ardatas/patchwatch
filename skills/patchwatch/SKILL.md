@@ -7,6 +7,12 @@ description: Inventory updatable software, review published security advisories 
 
 Answer three questions. What software is present? Which published issues apply to the versions in use? Which updates can ship independently after testing?
 
+## Supported agents
+
+Use this skill with **Codex**, **Claude Code**, **Cursor**, **Gemini CLI**, **GitHub Copilot**, **OpenCode**, **Windsurf** and **Cline**. Start with `$patchwatch inventory only` in Codex or `/patchwatch inventory only` in Claude Code. In other clients, select the skill or ask the agent to use Patchwatch for a local inventory.
+
+Resolve bundled scripts and references relative to the installed SKILL.md, including when it is symlinked. Keep the target repository separate from the skill folder. Follow the host's approval prompts and workspace rules. Use the host's available file, shell, web and Git tools. If a capability is unavailable, complete the remaining checks and name the gap. A draft PR requires tested changes, an authorized destination and a verified remote URL.
+
 ## Choose the scope
 
 | Request | Action |
@@ -32,7 +38,7 @@ Record the branch, commit and relevant environments. Separate a dirty checkout f
 | Other ecosystems or missing automation | [Additional stacks](references/other-stacks.md) |
 | Repeated checks or a saved baseline | [Recurring reviews](references/recurring.md) |
 
-Use the installed helper with Python 3.11+ and optional PyYAML. Set SKILL_DIR to this skill folder and PROJECT to the checkout. Use a private STATE directory outside the project. If the helper is unavailable, inspect manifests directly and document the limitation.
+Use the installed helper with Python 3.11+ and optional PyYAML. The commands below use a POSIX shell. Adapt argument quoting and private file handling to the host shell. On Windows, use an available Python 3.11+ interpreter such as `py -3.11`. Set SKILL_DIR to this skill folder and PROJECT to the checkout. Use a private STATE directory outside the project. If the helper is unavailable, inspect manifests directly and document the limitation.
 
 ```sh
 umask 077

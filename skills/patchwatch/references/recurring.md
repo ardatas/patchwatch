@@ -4,7 +4,7 @@ An installed skill runs when invoked. For ongoing reviews use an authorized sche
 
 Example scheduled prompt
 
-> Use $patchwatch every Monday at 09:00 local time on the current default branch of OWNER/REPO. Inventory the project again, check fresh security and release sources, compare against the last successful report and save the complete inventory privately. Automatically push tested compatible security patches to dedicated branches in OWNER/REPO and open draft PRs against its default branch. Report PR links, new or changed findings, unresolved risks and coverage gaps. Never merge or deploy.
+> Use the Patchwatch skill every Monday at 09:00 local time on the current default branch of OWNER/REPO. Inventory the project again, check fresh security and release sources, compare against the last successful report and save the complete inventory privately. Automatically push tested compatible security patches to dedicated branches in OWNER/REPO and open draft PRs against its default branch. Report PR links, new or changed findings, unresolved risks and coverage gaps. Never merge or deploy.
 
 Use a separate private state directory per repository and branch outside the checkout. Restrict its permissions to the owner. Retain the previous successful JSON snapshot, the enriched inventory with source links, checked dates, open findings and any existing patch PRs. Never commit audit reports by default.
 

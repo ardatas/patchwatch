@@ -1,0 +1,10 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "groupings": [
+    {
+      "title": "Security maintenance",
+      "description": "Review dependencies and prepare tested patch PRs with Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf or Cline.",
+      "skills": ["patchwatch"]
+    }
+  ]
+}
