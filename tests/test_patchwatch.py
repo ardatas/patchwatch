@@ -336,3 +336,19 @@ class Patchwatch(unittest.TestCase):
             for link in re.findall(r"\]\(([^)]+)\)", md.read_text()):
                 if not link.startswith("https://"):
                     self.assertTrue((md.parent / link.split("#")[0]).is_file(), link)
+
+    def test_skills_page_includes_readme_examples(self):
+        """skills.sh renders SKILL.md, so check both fenced and inline commands."""
+        import re
+
+        skill = SCRIPTS.parent
+        readme = (skill.parents[1] / "README.md").read_text()
+        page = (skill / "SKILL.md").read_text()
+        pattern = r"^```(?:sh|text)\n(.*?)\n```"
+        examples = re.findall(pattern, readme, re.MULTILINE | re.DOTALL)
+        published = re.findall(pattern, page, re.MULTILINE | re.DOTALL)
+        self.assertTrue(examples)
+        for example in examples:
+            self.assertIn(example, published)
+        for command in re.findall(r"`((?:npx skills add |[$/]patchwatch )[^\n`]+)`", readme):
+            self.assertIn(f"`{command}`", page)
