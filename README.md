@@ -1,0 +1,63 @@
+# Patchwatch
+
+An installable agent skill for keeping project software up to date. Ask for a review and get a version inventory, links to security advisories and release notes, and a patch plan you can approve.
+
+## Install
+
+Run this in your project with the [Vercel skills CLI](https://github.com/vercel-labs/skills).
+
+```sh
+npx skills add ardatas/patchwatch --skill patchwatch
+```
+
+Add `-g` to install across projects or `-a codex` to select Codex. The inventory helper uses Python 3.11+. Install PyYAML in the helper's Python environment for YAML files, including GitHub Actions, Compose and pnpm. The agent can inspect unsupported formats manually.
+
+## Try it
+
+> Use $patchwatch to review this repository. Include build tools, containers, CI and runtime dependencies. Check official security notices and releases. Show me what needs to change and ask before editing.
+
+Patchwatch separates a dependency range in a manifest from a locked version and from what's actually deployed. For example, a project can request Node 22, build from a floating container tag and still run an older image in production. Supply an authorized deployed SBOM or runtime inventory to check that last step.
+
+| Mode | Result |
+| --- | --- |
+| Ask first · default | Review the plan, then approve selected edits, branch pushes and draft PRs together. |
+| Report only | Get findings and suggested changes without editing the project. |
+| Automatic draft PR · opt-in | Let the agent prepare compatible security patch releases on a separate branch after checks pass. Major upgrades, sensitive changes and uncertain fixes stay in review. |
+
+The agent handles research, edits, testing and Git operations using its available tools. Automatic mode requires explicit authorization and a destination. It leaves merging and deployment to the maintainer. See the [patch workflow](skills/patchwatch/references/patches.md).
+
+## Repeat weekly
+
+Use the [scheduled prompt and snapshot example](skills/patchwatch/references/recurring.md) with your agent scheduler. Installation alone starts no background process. Each run refreshes the inventory and advisory data, so a newly published advisory can appear even when the repository has no new commits.
+
+## Run the helper separately
+
+From a checkout of this repository, set PROJECT to the directory you want to inspect. The first command stays offline. The second sends only allowlisted package coordinates to [OSV](https://osv.dev/).
+
+```sh
+PROJECT=/path/to/project
+SCRIPT=skills/patchwatch/scripts/patchwatch.py
+python3 -I -B "$SCRIPT" "$PROJECT" --markdown
+
+# Example after reviewing which package names are public
+umask 077
+STATE=$(mktemp -d)
+printf '%s\n' 'npm lodash' 'PyPI requests' > "$STATE/public-packages"
+python3 -I -B "$SCRIPT" "$PROJECT" --osv --allowlist "$STATE/public-packages" > "$STATE/first.json"
+python3 -I -B "$SCRIPT" "$PROJECT" --osv --allowlist "$STATE/public-packages" --previous "$STATE/first.json" --markdown
+```
+
+Use `--observed` for [runtime evidence](skills/patchwatch/references/sources.md#runtime-format) and `--fail-on-findings` for scheduled checks. JSON includes file paths and may contain private package names. Keep reports private. Bare `--osv` submits all eligible names, ecosystems and versions, including any private names that match supported formats.
+
+## Coverage and limits
+
+- The helper reads common npm, Yarn, pnpm, Python, Cargo, Go, Composer, Ruby, Gradle and NuGet files, plus Dockerfiles, runtime pins, CI workflows and Terraform provider locks. It skips symlinks, generated and vendored directories, and files over 25 MiB. It never runs project commands.
+- The agent fills gaps using project evidence, vendor advisories, incident histories, release notes and support policies. Web access and repository permissions determine coverage. The standalone helper queries OSV only. It cannot infer production versions or verify that a patch is safe.
+- Review unresolved ranges, mutable tags, manual checks and failed lookups. A fixed version listed by an advisory might belong to another release branch. Zero matches cannot establish security.
+
+## Verify the package
+
+```sh
+python3 -I -B -m unittest discover -s tests -v
+npx skills add . --list
+```

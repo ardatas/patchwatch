@@ -1,0 +1,4 @@
+interface:
+  display_name: "Patchwatch"
+  short_description: "Check software versions and plan security patches"
+  default_prompt: "Use $patchwatch to inventory this project, check current advisories and propose security patches for my review."
