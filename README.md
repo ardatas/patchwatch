@@ -1,97 +1,220 @@
 # Patchwatch
 
-Patchwatch helps coding agents inventory software, check vendor advisories and open tested draft pull requests for compatible security fixes.
+Find out what software your project uses, which versions need security fixes, and which patches your coding agent can safely propose in a draft pull request.
 
-**Codex · Claude Code · Cursor · Gemini CLI · GitHub Copilot · OpenCode · Windsurf · Cline**
+[Quick start](#quick-start) · [Agent commands](#agent-commands) · [Install for your agent](#install-for-your-agent) · [Terminal commands](#terminal-commands)
 
-## Install
+## Quick start
 
-Choose your agent in the [Vercel skills CLI](https://github.com/vercel-labs/skills) or use a command below. Run it in the project you want to review. Add `-g` for a user-wide installation.
+**1. In your terminal**, open your project folder and install Patchwatch with [npx](https://github.com/vercel-labs/skills).
 
 ```sh
 npx skills add ardatas/patchwatch --skill patchwatch
 ```
 
-| Agent | Project installation | Start a local inventory |
+**2. In your coding agent**, open the same project and paste this first prompt.
+
+```text
+Use Patchwatch to check this project for security updates. Report only. Show
+what needs fixing, why, and which versions to use.
+```
+
+**3. Review the results.** You’ll get a prioritized list with evidence, suggested versions and any checks the agent couldn’t complete. This first run leaves your code unchanged. When you’re ready, [approve selected fixes](#choose-which-fixes-to-apply) or [open draft PRs automatically](#open-tested-draft-prs).
+
+## Agent commands
+
+Paste **one prompt** into your agent’s chat. The examples below work as plain-language requests. For a direct shortcut, try `$patchwatch inventory only` in Codex or `/patchwatch inventory only` in Claude Code.
+
+| I want to… | Changes code? | Pushes a branch? |
 | --- | --- | --- |
-| [Codex](https://developers.openai.com/codex/skills/) | `npx skills add ardatas/patchwatch -a codex` | `$patchwatch inventory only` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `npx skills add ardatas/patchwatch -a claude-code` | `/patchwatch inventory only` |
-| Cursor | `npx skills add ardatas/patchwatch -a cursor` | Select `/patchwatch` and ask for inventory only |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `npx skills add ardatas/patchwatch -a gemini-cli` | Ask Gemini to use Patchwatch for inventory only |
-| [GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) | `npx skills add ardatas/patchwatch -a github-copilot` | In Copilot CLI, run `/patchwatch inventory only` |
-| [OpenCode](https://opencode.ai/docs/skills/) | `npx skills add ardatas/patchwatch -a opencode` | Ask OpenCode to load the `patchwatch` skill for inventory only |
-| Windsurf | `npx skills add ardatas/patchwatch -a windsurf` | Ask Cascade to use Patchwatch for inventory only |
-| Cline | `npx skills add ardatas/patchwatch -a cline` | Ask Cline to use Patchwatch for inventory only |
+| [List software and versions](#list-software-and-versions) | No | No |
+| [Check security advisories](#check-security-advisories) | No | No |
+| [Check deployed versions](#check-deployed-versions) | No | No |
+| [Compare two scans](#compare-two-scans) | No | No |
+| [Choose which fixes to apply](#choose-which-fixes-to-apply) | After approval | After approval |
+| [Test fixes locally](#test-fixes-locally) | Yes | No |
+| [Open tested draft PRs](#open-tested-draft-prs) | Yes | After checks pass |
+| [Schedule a weekly report](#schedule-a-weekly-report) | No | No |
 
-Install for several agents at once by listing them after `-a`.
+### List software and versions
 
-```sh
-npx skills add ardatas/patchwatch --skill patchwatch -a codex claude-code cursor
+```text
+Use Patchwatch to inventory this project offline. List dependencies,
+runtimes, tools, containers and CI actions with their versions and source
+files. Flag unknown versions.
 ```
 
-Start a new session if your client cached its skill list. Check the installation with `npx skills list` or `npx skills list -g`. If your environment cannot use symlinks, add `--copy` to the install command.
+### Check security advisories
 
-### What each agent needs
+```text
+Use Patchwatch to check current security advisories, incident notices and
+support dates. Save a private report with severity, affected versions,
+recommended fixes and source links. Do not edit the project.
+```
 
-All eight targets use the same [Agent Skills](https://agentskills.io/) package. The bundled helper needs Python 3.11+ and uses PyYAML for YAML files such as GitHub Actions, Compose and pnpm locks. Without a shell, the agent can inspect available files manually. Current advisories require web or API access. Draft PRs also require a checkout, test tools and an authorized Git host connection. Scheduling depends on the client.
+### Check deployed versions
 
-We test installation, bundled files and offline inventory for each target. Each agent controls its own skill discovery, permissions and available integrations.
+```text
+Use Patchwatch to compare the lockfile with authorized read-only deployment
+metadata or a deployed software inventory. Show version differences and
+anything you cannot verify. Report only.
+```
 
-## Try it
+A lockfile tells you what the project resolved. The running service may still use an older build.
 
-> Use the Patchwatch skill to review this repository. Include build tools, containers, CI and runtime dependencies. Check official security notices and releases. Automatically open tested draft PRs for compatible security patches in this repository. Report everything else.
+### Compare two scans
 
-Patchwatch separates a dependency range in a manifest from a locked version and from what's actually deployed. For example, a project can request Node 22, build from a floating container tag and still run an older image in production. Supply an authorized deployed SBOM or runtime inventory to check that last step.
+```text
+Use Patchwatch to compare a fresh review with the last successful scan of
+this branch. Show new dependencies, version changes, new advisories and
+unresolved issues. If no baseline exists, save one privately. Report only.
+```
 
-| Mode | Result |
+### Choose which fixes to apply
+
+```text
+Use Patchwatch to propose security fixes. Show the versions, affected files
+and tests for each fix. Ask me which fixes to apply and whether to push or
+open draft PRs before making changes.
+```
+
+### Test fixes locally
+
+```text
+Use Patchwatch to apply compatible security patches on a local branch. Run
+the tests and rescan the updated versions. Show me the diff. Do not push or
+open a PR.
+```
+
+### Open tested draft PRs
+
+```text
+Use Patchwatch to fix confirmed security issues in this repository. For each
+compatible patch, run the tests, rescan, push a dedicated branch and open a
+draft PR against the default branch. Report anything blocked. Do not merge
+or deploy.
+```
+
+This is the default for authorized patch work. For example, `2.4.1 → 2.4.2` can qualify. A move to `2.5.0` needs review. Missing tests, failed checks, sensitive changes or an unclear destination block automatic publication. [See the full patch rules](skills/patchwatch/references/patches.md).
+
+### Schedule a weekly report
+
+```text
+Use Patchwatch to schedule a report-only review of this repository’s default
+branch every Monday at 09:00 local time. Compare each run with the previous
+successful scan and send me a private summary. Do not edit or push code.
+```
+
+Your agent needs a scheduler. Installing Patchwatch alone starts no background jobs. [See recurring checks and snapshot storage](skills/patchwatch/references/recurring.md).
+
+## Install for your agent
+
+Run **one** of these commands in your project terminal. Add `-g` to install across projects.
+
+| Agent | Install in this project |
 | --- | --- |
-| **Automatic draft PR · default** | Let the agent prepare compatible security patch releases on a separate branch after checks pass. Major upgrades, sensitive changes and uncertain fixes stay in review. |
-| Ask first | Review the plan, then approve selected edits, branch pushes and draft PRs together. |
-| Report only | Get findings and suggested changes without editing the project. |
+| [Codex](https://developers.openai.com/codex/skills/) | `npx skills add ardatas/patchwatch -a codex` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `npx skills add ardatas/patchwatch -a claude-code` |
+| Cursor | `npx skills add ardatas/patchwatch -a cursor` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `npx skills add ardatas/patchwatch -a gemini-cli` |
+| [GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) | `npx skills add ardatas/patchwatch -a github-copilot` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `npx skills add ardatas/patchwatch -a opencode` |
+| Windsurf | `npx skills add ardatas/patchwatch -a windsurf` |
+| Cline | `npx skills add ardatas/patchwatch -a cline` |
 
-The agent handles research, edits, testing and Git operations using its available tools. Automatic mode uses the repository and push permissions authorized for the task. An audit-only request stays read-only. Missing permissions, unclear destinations or incomplete tests stop publication. The maintainer handles merging and deployment. See the [patch workflow](skills/patchwatch/references/patches.md).
-
-## What a review includes
-
-Patchwatch identifies the stacks behind each service, then follows the relevant [JavaScript](skills/patchwatch/references/javascript.md), [Python](skills/patchwatch/references/python.md), [Go](skills/patchwatch/references/go.md), [delivery](skills/patchwatch/references/delivery.md) and [additional ecosystem](skills/patchwatch/references/other-stacks.md) guides. A full review includes both client and server evidence.
-
-The [private review report](skills/patchwatch/references/reporting.md) starts with impact and next steps. It separates publisher severity from project exposure, and distinguishes security fixes from unsupported software and routine updates. The helper adds stable numeric IDs, groups duplicate evidence, records npm lockfile lines where available and marks unknown severity as unrated. The agent verifies the remaining source locations, applicability and release choices.
-
-For a read-only review, ask the agent to “Use the Patchwatch skill in report-only mode and show the evidence for each finding.” For a local inventory, ask for “inventory only”.
-
-## Repeat weekly
-
-Use the [scheduled prompt and snapshot example](skills/patchwatch/references/recurring.md) with your agent scheduler. Installation alone starts no background process. Each run refreshes the inventory and advisory data, so a newly published advisory can appear even when the repository has no new commits.
-
-## Run the helper separately
-
-From a checkout of this repository, set PROJECT to the directory you want to inspect. The first command stays offline. The second sends only allowlisted package coordinates to [OSV](https://osv.dev/).
+**Install globally for several agents at once**
 
 ```sh
-PROJECT=/path/to/project
-SCRIPT=skills/patchwatch/scripts/patchwatch.py
-python3 -I -B "$SCRIPT" "$PROJECT" --markdown
-
-# Example after reviewing which package names are public
-umask 077
-STATE=$(mktemp -d)
-printf '%s\n' 'npm lodash' 'PyPI requests' > "$STATE/public-packages"
-python3 -I -B "$SCRIPT" "$PROJECT" --osv --allowlist "$STATE/public-packages" > "$STATE/first.json"
-python3 -I -B "$SCRIPT" "$PROJECT" --osv --allowlist "$STATE/public-packages" --previous "$STATE/first.json" --markdown
+npx skills add ardatas/patchwatch --skill patchwatch -g -a codex claude-code cursor
 ```
 
-Use `--observed` for [runtime evidence](skills/patchwatch/references/sources.md#runtime-format) and `--fail-on-findings` for scheduled checks. JSON includes file paths and may contain private package names. Keep reports private. Bare `--osv` submits all eligible names, ecosystems and versions, including any private names that match supported formats.
+**Check project and global installations**
+
+```sh
+npx skills list
+npx skills list -g
+```
+
+If the skill is missing, restart your agent in the project folder. Use `--copy` during installation if your system cannot create symlinks.
+
+## Terminal commands
+
+<details>
+<summary><strong>Run the Python helper without an AI agent</strong></summary>
+
+The helper inventories files and checks package versions against [OSV](https://osv.dev/). Use the [agent commands](#agent-commands) for vendor research, code changes, testing and pull requests.
+
+Run the examples from the project root in the **same Bash or Zsh session**. You need Python 3.11+. PyYAML adds support for GitHub Actions, Compose and pnpm locks.
+
+**1. Locate the installed script and create a private report folder.** The paths below cover the default project and global Codex installations. For other locations, set `SCRIPT` to the installed `scripts/patchwatch.py` file.
+
+```sh
+SCRIPT=".agents/skills/patchwatch/scripts/patchwatch.py"
+if [ ! -f "$SCRIPT" ]; then
+  SCRIPT="$HOME/.agents/skills/patchwatch/scripts/patchwatch.py"
+fi
+STATE=$(mktemp -d)
+printf 'Reports saved in %s\n' "$STATE"
+python3 -I -B "$SCRIPT" --help
+```
+
+**2. Print an offline inventory.**
+
+```sh
+python3 -I -B "$SCRIPT" . --markdown
+```
+
+**3. Check selected public packages and save a baseline.** Replace the sample entries with public packages from your inventory. Only listed packages with eligible versions are queried. An empty match list can mean no packages were queried.
+
+```sh
+printf '%s\n' 'npm lodash' 'PyPI requests' > "$STATE/public-packages"
+python3 -I -B "$SCRIPT" . --osv --allowlist "$STATE/public-packages" > "$STATE/first.json"
+```
+
+**4. Compare a later scan with the baseline.** Run this after a dependency change or when you want to check for new advisories.
+
+```sh
+python3 -I -B "$SCRIPT" . --osv --allowlist "$STATE/public-packages" \
+  --previous "$STATE/first.json" --markdown
+```
+
+**Include runtime versions** from a [private JSON file](skills/patchwatch/references/sources.md#runtime-format). Replace the example path with your file.
+
+```sh
+python3 -I -B "$SCRIPT" . --observed /path/to/runtime.json --markdown
+```
+
+**Flag matches in CI** using the same allowlist.
+
+```sh
+python3 -I -B "$SCRIPT" . --osv --allowlist "$STATE/public-packages" --fail-on-findings
+```
+
+Exit `0` means no matches were returned. Exit `1` with a valid report means matches were found. Exit `2` indicates an input or coverage error. Treat a missing or invalid report as a failed check.
+
+Keep reports private. They can contain internal paths and package names. Bare `--osv` sends all eligible package coordinates to OSV. For comparisons across sessions, move the temporary reports to [private persistent storage](skills/patchwatch/references/recurring.md).
+
+</details>
 
 ## Coverage and limits
 
-- The helper reads common npm, Yarn, pnpm, Python, Cargo, Go, Composer, Ruby, Gradle and NuGet files, plus Docker base images, common literal OS installs, Cloud Build images, runtime pins, CI workflows and Terraform provider locks. It skips symlinks, generated and vendored directories, and files over 25 MiB. It never runs project commands.
-- The agent fills gaps using project evidence, vendor advisories, incident histories, release notes and support policies. Web access and repository permissions determine coverage. The standalone helper queries OSV only. It cannot infer production versions or verify that a patch is safe.
-- Review unresolved ranges, mutable tags, manual checks and failed lookups. A fixed version listed by an advisory might belong to another release branch. Zero matches cannot establish security.
+The helper reads common JavaScript, Python, Go, Rust, PHP, Ruby, Gradle and NuGet files, plus Dockerfiles, Cloud Build images, CI workflows and runtime pins. It skips symlinks, selected generated and vendored directories, and files over 25 MiB. It never runs project commands.
 
-## Verify the package
+The agent needs web access for current advisories and authorized repository access for PRs. Review unknown versions, mutable tags and failed lookups even when the scan returns zero matches.
+
+[Report format](skills/patchwatch/references/reporting.md) · [Source verification](skills/patchwatch/references/sources.md) · [Stack guides](skills/patchwatch/SKILL.md#1-establish-evidence)
+
+<details>
+<summary><strong>For contributors · verify the Patchwatch package</strong></summary>
+
+Run these from a checkout of the Patchwatch repository.
 
 ```sh
 python3 -I -B -m unittest discover -s tests -v
 npx skills add . --list
 python3 -I -B tests/check_agent_installs.py
 ```
+
+The install tests verify bundled files and offline inventory for each agent target. Live agent workflows depend on the client and its permissions.
+
+</details>
