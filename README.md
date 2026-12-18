@@ -164,6 +164,14 @@ python3 -I -B "$SCRIPT" --help
 python3 -I -B "$SCRIPT" . --markdown
 ```
 
+**Compare inventories offline.** Run the second scan after a project change. Read the saved changes as JSON without rescanning.
+
+```sh
+python3 -I -B "$SCRIPT" . --save "$STATE/start.json"
+python3 -I -B "$SCRIPT" . --previous "$STATE/start.json" --save "$STATE/later.json"
+python3 -I -B "$SCRIPT" --read "$STATE/later.json" --view changes
+```
+
 **3. Check selected public packages and save a baseline.** Replace the sample entries with public packages from your inventory. Only listed packages with eligible versions are queried. An empty match list can mean no packages were queried.
 
 ```sh
@@ -176,6 +184,31 @@ python3 -I -B "$SCRIPT" . --osv --allowlist "$STATE/public-packages" > "$STATE/f
 ```sh
 python3 -I -B "$SCRIPT" . --osv --allowlist "$STATE/public-packages" \
   --previous "$STATE/first.json" --markdown
+```
+
+**Save the full report and print a short summary.** Use a new filename each run. After step 3, compare against the baseline and inspect the saved result offline.
+
+```sh
+python3 -I -B "$SCRIPT" . --osv --allowlist "$STATE/public-packages" \
+  --previous "$STATE/first.json" --save "$STATE/next.json"
+python3 -I -B "$SCRIPT" --read "$STATE/next.json" --view changes
+python3 -I -B "$SCRIPT" --read "$STATE/next.json" --view findings
+```
+
+Use `--view inventory` for grouped versions, `--view gaps` for unchecked rows or `--finding PW-ID` with an ID from the findings list for its evidence.
+
+**Export full JSON instead.** Set `PROJECT` to your checkout and `SKILL_DIR` to the installed skill directory. Use fresh output paths to avoid overwriting reports.
+
+```sh
+umask 077
+python3 -I -B "$SKILL_DIR/scripts/patchwatch.py" "$PROJECT" > "$STATE/inventory.json"
+```
+
+Check only the public packages approved in step 3.
+
+```sh
+python3 -I -B "$SKILL_DIR/scripts/patchwatch.py" "$PROJECT" \
+  --osv --allowlist "$STATE/public-packages" > "$STATE/review.json"
 ```
 
 **Include runtime versions** from a [private JSON file](skills/patchwatch/references/sources.md#runtime-format). Replace the example path with your file.

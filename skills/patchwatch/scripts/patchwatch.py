@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inventory import clean, scan  # noqa: E402
 from reporting import markdown, severity, summarize  # noqa: E402
+from views import finding, save_snapshot, show  # noqa: E402
 
 ECOSYSTEMS = {"npm", "PyPI", "Go", "crates.io", "Packagist", "RubyGems", "Maven", "NuGet"}
 VERSION = re.compile(r"v?\d+(?:\.\d+)+(?:[A-Za-z0-9._+-]*)")
@@ -66,6 +67,7 @@ def details(record, key):
                 if event.get("fixed"):
                     fixes.add(event["fixed"])
     return {
+        "modified": record.get("modified", ""),
         "aliases": record.get("aliases", []),
         "severity": severity(record),
         "summary": record.get("summary", ""),
@@ -140,27 +142,54 @@ def check(keys, fetch=request):
 
 
 def diff(old, current):
-    def index(rows):
+    def index(report):
         return {
-            tuple(row[k] for k in ("ecosystem", "name", "version", "evidence", "source", "group"))
-            for row in rows["components"]
+            tuple(
+                row[k] for k in ("ecosystem", "name", "version", "evidence", "source", "group")
+            ): row["status"]
+            for row in report["components"]
         }
 
     before, after = index(old), index(current)
 
     def findings(report):
-        return {
-            (r["ecosystem"], r["name"], r["version"], a["id"])
-            for r in report["components"]
-            for a in r["advisories"]
-        }
+        # Match identity excludes location. A new environment or an upstream
+        # revision can change exposure without changing the advisory ID.
+        result = {}
+        for row in report["components"]:
+            for advisory in row["advisories"]:
+                key = (row["ecosystem"], row["name"], row["version"], advisory["id"])
+                evidence = (row["evidence"], row["source"], row["group"])
+                result.setdefault(key, {})[evidence] = advisory
+        return result
+
+    def changed(before, after):
+        if before.keys() != after.keys():
+            return True
+        for location, prior in before.items():
+            current = after[location]
+            # Older reports have no OSV revision. Compare all shared evidence
+            # without labeling every open match as revised on first upgrade.
+            if "modified" not in prior:
+                current = {k: v for k, v in current.items() if k != "modified"}
+            if current != prior:
+                return True
+        return False
 
     prior, latest = findings(old), findings(current)
     return {
-        "added": sorted(after - before),
-        "removed": sorted(before - after),
-        "new_matches": sorted(latest - prior),
-        "no_longer_reported": sorted(prior - latest),
+        "added": sorted(after.keys() - before.keys()),
+        "removed": sorted(before.keys() - after.keys()),
+        "new_matches": sorted(latest.keys() - prior.keys()),
+        "no_longer_reported": sorted(prior.keys() - latest.keys()),
+        "changed_matches": sorted(
+            k for k in prior.keys() & latest.keys() if changed(prior[k], latest[k])
+        ),
+        "coverage_changed": sorted(
+            (*k, before[k], after[k]) for k in before.keys() & after.keys() if before[k] != after[k]
+        ),
+        "new_review": sorted((gap,) for gap in set(current["review"]) - set(old["review"])),
+        "removed_review": sorted((gap,) for gap in set(old["review"]) - set(current["review"])),
     }
 
 
@@ -213,7 +242,7 @@ def audit(root, online=False, previous=None, allowed=None, fetch=request, observ
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path, nargs="?", default=Path.cwd())
+    parser.add_argument("root", type=Path, nargs="?")
     parser.add_argument(
         "--osv",
         action="store_true",
@@ -224,26 +253,68 @@ def main():
     )
     parser.add_argument("--previous", type=Path, help="previous JSON report for this repository")
     parser.add_argument("--observed", type=Path, help="JSON array of observed runtime versions")
-    parser.add_argument("--markdown", action="store_true")
+    parser.add_argument(
+        "--save",
+        type=Path,
+        help="write a new private JSON snapshot outside the project and print a summary",
+    )
+    parser.add_argument(
+        "--read", type=Path, help="inspect a saved snapshot offline without scanning"
+    )
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--markdown", action="store_true")
+    output.add_argument(
+        "--view",
+        choices=["summary", "inventory", "gaps", "changes", "findings"],
+        help="select a compact view of a live or saved report",
+    )
+    output.add_argument("--finding", help="show one PW-ID with advisory details and evidence")
     parser.add_argument("--fail-on-findings", action="store_true")
     args = parser.parse_args()
-    if not args.root.is_dir():
-        parser.error("expected a project directory")
+    if args.read and any(
+        (args.root, args.osv, args.allowlist, args.observed, args.previous, args.save)
+    ):
+        parser.error("--read cannot be combined with a project or scan options")
     if args.allowlist and not args.osv:
         parser.error("--allowlist requires --osv")
-    allowed = set(args.allowlist.read_text().splitlines()) if args.allowlist else None
-    previous = json.loads(args.previous.read_text()) if args.previous else None
-    observed = json.loads(args.observed.read_text()) if args.observed else None
-    if args.observed and not isinstance(observed, list):
-        parser.error("--observed requires a JSON array")
     try:
-        report = audit(args.root.resolve(), args.osv, previous, allowed, observed=observed)
-    except (ValueError, KeyError, TypeError) as exc:
-        parser.error(f"invalid input ({exc})")
-    if args.markdown:
-        markdown(report)
-    else:
-        print(json.dumps(report, indent=2))
+        if args.read:
+            report = json.loads(args.read.read_text(encoding="utf-8"))
+            if not isinstance(report, dict) or not all(
+                isinstance(report.get(k), list)
+                for k in ("components", "files", "review", "findings", "errors")
+            ):
+                parser.error("expected a full Patchwatch JSON report")
+        else:
+            root = (args.root or Path.cwd()).resolve()
+            if not root.is_dir():
+                parser.error("expected a project directory")
+            if args.save and (
+                args.save.resolve().is_relative_to(root)
+                or args.save.exists()
+                or args.save.is_symlink()
+            ):
+                parser.error("--save requires a new file outside the project")
+            if args.view == "changes" and not args.previous:
+                parser.error("--view changes requires --previous or a saved comparison")
+            allowed = set(args.allowlist.read_text().splitlines()) if args.allowlist else None
+            previous = json.loads(args.previous.read_text()) if args.previous else None
+            observed = json.loads(args.observed.read_text()) if args.observed else None
+            if args.observed and not isinstance(observed, list):
+                parser.error("--observed requires a JSON array")
+            report = audit(root, args.osv, previous, allowed, observed=observed)
+            if args.save:
+                save_snapshot(args.save, report)
+        if args.markdown:
+            markdown(report)
+        elif args.finding is not None:
+            finding(report, args.finding)
+        elif args.view or args.save or args.read:
+            show(report, args.view or "summary")
+        else:
+            print(json.dumps(report, indent=2))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as exc:
+        parser.error(f"invalid input or output ({exc})")
     if report["errors"] or any("unreadable" in gap for gap in report["review"]):
         return 2
     return int(args.fail_on_findings and report["matches"] > 0)
