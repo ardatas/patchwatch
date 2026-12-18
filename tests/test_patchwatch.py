@@ -254,3 +254,85 @@ class Patchwatch(unittest.TestCase):
         self.put(".github/workflows/test.yml", "jobs:\n  build:\n    runs-on: ubuntu-latest")
         self.assertIn(("GitHub Actions", "ubuntu-latest"), self.pairs())
         self.assertTrue(any("bundled npm" in item for item in inventory.scan(self.root)["review"]))
+
+    def test_numeric_ids_severity_order_and_locations(self):
+        self.put(
+            "package-lock.json",
+            json.dumps(
+                {
+                    "packages": {
+                        "node_modules/foo": {"version": "1.0.0", "deprecated": "unsupported"},
+                        "node_modules/other/node_modules/foo": {"version": "1.0.0"},
+                    }
+                },
+                indent=2,
+            ),
+        )
+
+        def fetch(endpoint, data=None):
+            if data:
+                return {"results": [{"vulns": [{"id": "GHSA-abc"}, {"id": "GHSA-xyz"}]}]}
+            return {
+                "database_specific": {
+                    "severity": "HIGH" if endpoint.endswith("xyz") else "MODERATE"
+                }
+            }
+
+        result = pw.audit(self.root, True, fetch=fetch)
+        self.assertEqual(result["coverage"], {"checked": 1})
+        self.assertEqual([x["severity"] for x in result["findings"]], ["High", "Medium"])
+        first = result["findings"][0]
+        self.assertRegex(first["finding_id"], r"^PW-\d+$")
+        self.assertEqual(first["evidence"][0]["lines"], [3, 7])
+        self.assertIn("deprecated", result["review"][0])
+        self.put("package.json", {"dependencies": {"foo": "1.0.0"}})
+        repeat = pw.audit(self.root, True, fetch=fetch, previous=result)
+        self.assertEqual(repeat["matches"], 2)
+        self.assertEqual(repeat["findings"][0]["finding_id"], first["finding_id"])
+        self.assertEqual(len(repeat["findings"][0]["evidence"]), 2)
+        self.assertEqual(repeat["changes"]["new_matches"], [])
+
+    def test_missing_severity_and_markdown(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        self.put("requirements.txt", "foo==1.0.0")
+
+        def fetch(endpoint, data=None):
+            if data:
+                return {"results": [{"vulns": [{"id": "GHSA-example"}]}]}
+            return {"summary": "test\n# forged heading"}
+
+        result = pw.audit(self.root, True, fetch=fetch)
+        text = StringIO()
+        with redirect_stdout(text):
+            pw.markdown(result)
+        self.assertIn("## Unrated", text.getvalue())
+        self.assertNotIn("\n# forged", text.getvalue())
+        self.assertIn("requirements.txt", text.getvalue())
+
+    def test_docker_os_packages(self):
+        self.put(
+            "Dockerfile",
+            "FROM debian:12\nRUN apt-get update && apt-get install -y --no-install-recommends qpdf=12.4.3 poppler-utils && rm -rf /var/lib/apt/lists/*\n",
+        )
+        self.assertEqual(
+            self.pairs(), {("debian", "12"), ("qpdf", "12.4.3"), ("poppler-utils", "unknown")}
+        )
+
+    @unittest.skipUnless(inventory.yaml, "optional PyYAML")
+    def test_cloud_build_steps(self):
+        self.put(
+            "cloudbuild.web.yaml",
+            "steps:\n- name: gcr.io/cloud-builders/docker\n  args: [build, .]",
+        )
+        self.assertIn(("gcr.io/cloud-builders/docker", "latest (implicit)"), self.pairs())
+
+    def test_reference_links_resolve(self):
+        import re
+
+        folder = SCRIPTS.parent
+        for md in [folder / "SKILL.md", *(folder / "references").glob("*.md")]:
+            for link in re.findall(r"\]\(([^)]+)\)", md.read_text()):
+                if not link.startswith("https://"):
+                    self.assertTrue((md.parent / link.split("#")[0]).is_file(), link)

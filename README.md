@@ -26,6 +26,14 @@ Patchwatch separates a dependency range in a manifest from a locked version and 
 
 The agent handles research, edits, testing and Git operations using its available tools. Automatic mode uses the repository and push permissions authorized for the task. An audit-only request stays read-only. Missing permissions, unclear destinations or incomplete tests stop publication. The maintainer handles merging and deployment. See the [patch workflow](skills/patchwatch/references/patches.md).
 
+## What a review includes
+
+Patchwatch identifies the stacks behind each service, then follows the relevant [JavaScript](skills/patchwatch/references/javascript.md), [Python](skills/patchwatch/references/python.md), [Go](skills/patchwatch/references/go.md), [delivery](skills/patchwatch/references/delivery.md) and [additional ecosystem](skills/patchwatch/references/other-stacks.md) guides. A full review includes both client and server evidence.
+
+The [private review report](skills/patchwatch/references/reporting.md) starts with impact and next steps. It separates publisher severity from project exposure, and distinguishes security fixes from unsupported software and routine updates. The helper adds stable numeric IDs, groups duplicate evidence, records npm lockfile lines where available and marks unknown severity as unrated. The agent verifies the remaining source locations, applicability and release choices.
+
+For a read-only review, ask the agent to “Use $patchwatch in report-only mode and show the evidence for each finding.” For a local inventory, ask for “inventory only”.
+
 ## Repeat weekly
 
 Use the [scheduled prompt and snapshot example](skills/patchwatch/references/recurring.md) with your agent scheduler. Installation alone starts no background process. Each run refreshes the inventory and advisory data, so a newly published advisory can appear even when the repository has no new commits.
@@ -51,7 +59,7 @@ Use `--observed` for [runtime evidence](skills/patchwatch/references/sources.md#
 
 ## Coverage and limits
 
-- The helper reads common npm, Yarn, pnpm, Python, Cargo, Go, Composer, Ruby, Gradle and NuGet files, plus Dockerfiles, runtime pins, CI workflows and Terraform provider locks. It skips symlinks, generated and vendored directories, and files over 25 MiB. It never runs project commands.
+- The helper reads common npm, Yarn, pnpm, Python, Cargo, Go, Composer, Ruby, Gradle and NuGet files, plus Docker base images, common literal OS installs, Cloud Build images, runtime pins, CI workflows and Terraform provider locks. It skips symlinks, generated and vendored directories, and files over 25 MiB. It never runs project commands.
 - The agent fills gaps using project evidence, vendor advisories, incident histories, release notes and support policies. Web access and repository permissions determine coverage. The standalone helper queries OSV only. It cannot infer production versions or verify that a patch is safe.
 - Review unresolved ranges, mutable tags, manual checks and failed lookups. A fixed version listed by an advisory might belong to another release branch. Zero matches cannot establish security.
 

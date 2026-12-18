@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inventory import clean, scan  # noqa: E402
+from reporting import markdown, severity, summarize  # noqa: E402
 
 ECOSYSTEMS = {"npm", "PyPI", "Go", "crates.io", "Packagist", "RubyGems", "Maven", "NuGet"}
 VERSION = re.compile(r"v?\d+(?:\.\d+)+(?:[A-Za-z0-9._+-]*)")
@@ -66,6 +67,7 @@ def details(record, key):
                     fixes.add(event["fixed"])
     return {
         "aliases": record.get("aliases", []),
+        "severity": severity(record),
         "summary": record.get("summary", ""),
         "fixed_events": sorted(fixes),
         "references": [
@@ -205,71 +207,8 @@ def audit(root, online=False, previous=None, allowed=None, fetch=request, observ
     if previous is not None:
         report["changes"] = diff(previous, report)
     report["queries"] = len(results)
-    report["matches"] = sum(len(result["advisories"]) for result in results.values())
+    summarize(report)
     return report
-
-
-def markdown(report):
-    def literal(value):
-        return "`" + str(value).replace("`", "'").replace("|", "&#124;").replace("\n", " ") + "`"
-
-    print("# Patchwatch", report["scanned_at"], "\n")
-    print(
-        f"{len(report['components'])} inventory rows · OSV {report['osv']} · "
-        f"{report['queries']} distinct queries attempted · {report['matches']} advisory matches\n"
-    )
-    print(
-        "Verify deployment, affected branches and vendor fixes separately. Missing matches do not establish remediation.\n"
-    )
-    for title, items in [
-        ("Incomplete checks", report["errors"]),
-        ("Manual review", report["review"]),
-    ]:
-        if items:
-            print("##", title, "\n")
-            for item in items:
-                print("-", literal(item))
-            print()
-    for change, entries in report.get("changes", {}).items():
-        print("##", change.replace("_", " ").capitalize(), len(entries), "\n")
-        for item in entries:
-            print("-", literal(" ".join(item)))
-        print()
-    print("## Version matches\n")
-    print(
-        "Fixed events may refer to other release lines. Verify each candidate before upgrading.\n"
-    )
-    shown = set()
-    for row in report["components"]:
-        for item in row["advisories"]:
-            match = (row["ecosystem"], row["name"], row["version"], item["id"])
-            if match in shown:
-                continue
-            shown.add(match)
-            fixes = ", ".join(item.get("fixed_events", [])) or "verify upstream"
-            print(
-                "-",
-                literal(row["ecosystem"]),
-                literal(row["name"]),
-                literal(row["version"]),
-                item["url"],
-                "· fixed events",
-                literal(fixes),
-            )
-    print("\n## Inventory\n")
-    print(
-        "| Ecosystem | Component | Version | Evidence | Source | Group | OSV |\n"
-        "|---|---|---|---|---|---|---|"
-    )
-    for row in report["components"]:
-        print(
-            "|",
-            " | ".join(
-                literal(row[k])
-                for k in ("ecosystem", "name", "version", "evidence", "source", "group", "status")
-            ),
-            "|",
-        )
 
 
 def main():

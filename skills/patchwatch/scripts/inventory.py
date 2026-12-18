@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shlex
 import tomllib
 from pathlib import Path
 
@@ -113,6 +114,10 @@ def yaml_components(doc, filename, add):
                 raise ValueError("unrecognized pnpm key")
             add("npm", name, version, "locked")
         return
+    if filename.startswith("cloudbuild"):
+        for step in doc.get("steps", []):
+            if isinstance(step, dict) and isinstance(step.get("name"), str):
+                image(step["name"], add)
     for job in (doc.get("jobs") or {}).values():
         if isinstance(job, dict):
             runner = job.get("runs-on")
@@ -153,6 +158,29 @@ def image(ref, add):
         add("image", name, tag + sep + digest if tag or digest else "latest (implicit)")
 
 
+def system_packages(text, add, gap):
+    """Recognize literal package operands only. Never invoke a shell."""
+    for line in text.replace("\\\n", " ").splitlines():
+        if not re.match(r"^\s*RUN\s+", line, re.I):
+            continue
+        for command in re.split(r"&&|;|\|\|", line):
+            match = re.match(
+                r"\s*(?:RUN\s+)?(?:apt(?:-get)?\s+install|apk\s+add|(?:yum|dnf)\s+install)\s+(.*)",
+                command,
+                re.I,
+            )
+            if not match:
+                continue
+            for operand in shlex.split(match[1], comments=True):
+                if operand.startswith("-"):
+                    continue
+                name, _, version = operand.partition("=")
+                if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.+_:-]*", name):
+                    add("os-package", name, version or "unknown")
+                else:
+                    gap("verify dynamic OS package operands")
+
+
 def parse(filename, text, add, gap):
     if filename in JSON:
         data = json.loads(text)
@@ -172,6 +200,12 @@ def parse(filename, text, add, gap):
                 add("tool", *manager.rsplit("@", 1))
         elif filename in {"package-lock.json", "npm-shrinkwrap.json"}:
             if "packages" in data:
+                # Evidence lines identify the path entry, including nested installations.
+                entries = {}
+                for line_no, line in enumerate(text.splitlines(), 1):
+                    match = re.match(r'^\s*"([^"]*node_modules/[^"]+)"\s*:\s*\{', line)
+                    if match:
+                        entries[match[1]] = line_no
                 for path, pkg in data["packages"].items():
                     if "node_modules/" in path and not pkg.get("link"):
                         add(
@@ -179,7 +213,12 @@ def parse(filename, text, add, gap):
                             pkg.get("name") or path.rsplit("node_modules/", 1)[1],
                             pkg.get("version"),
                             "locked",
+                            line=entries.get(path),
                         )
+                        if pkg.get("deprecated"):
+                            gap(
+                                f"check support for deprecated npm package {clean(path.rsplit('node_modules/', 1)[-1])}"
+                            )
             else:
                 pending = [data]
                 while pending:
@@ -290,6 +329,7 @@ def parse(filename, text, add, gap):
         ):
             add("provider", name, version, "locked")
     else:
+        system_packages(text, add, gap)
         stages = set()
         for ref, stage in re.findall(
             r"^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?", text, re.I | re.M
@@ -317,7 +357,7 @@ def requirement(line, add, gap):
 
 
 def scan(root):
-    components, gaps, files = set(), set(), []
+    components, gaps, files = {}, set(), []
 
     def onerror(exc):
         gaps.add(f"unreadable directory ({type(exc).__name__})")
@@ -331,8 +371,11 @@ def scan(root):
             def gap(reason, rel=rel):
                 gaps.add(f"{rel}: {reason}")
 
-            def add(kind, package, version, evidence="declared", group="", rel=rel):
-                components.add((kind, clean(package), clean(version), evidence, rel, group))
+            def add(kind, package, version, evidence="declared", group="", rel=rel, line=None):
+                key = (kind, clean(package), clean(version), evidence, rel, group)
+                lines = components.setdefault(key, set())
+                if line:
+                    lines.add(line)
                 if (kind == "image" and str(package).split("/")[-1] == "node") or (
                     kind == "tool" and package == "node"
                 ):
@@ -384,7 +427,10 @@ def scan(root):
                 gap(f"partial or unreadable ({type(exc).__name__})")
     keys = ("ecosystem", "name", "version", "evidence", "source", "group")
     return {
-        "components": [dict(zip(keys, row, strict=True)) for row in sorted(components)],
+        "components": [
+            {**dict(zip(keys, row, strict=True)), "lines": sorted(components[row])}
+            for row in sorted(components)
+        ],
         "review": sorted(gaps),
         "files": sorted(files),
     }
