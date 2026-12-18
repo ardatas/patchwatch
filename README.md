@@ -1,6 +1,6 @@
 # Patchwatch
 
-An installable agent skill for keeping project software up to date. Ask for a review and get a version inventory, links to security advisories and release notes, and a patch plan you can approve.
+An installable agent skill for keeping project software up to date. Ask for a review and get a version inventory, links to security advisories and release notes, and tested draft pull requests for compatible security patches.
 
 ## Install
 
@@ -14,17 +14,17 @@ Add `-g` to install across projects or `-a codex` to select Codex. The inventory
 
 ## Try it
 
-> Use $patchwatch to review this repository. Include build tools, containers, CI and runtime dependencies. Check official security notices and releases. Show me what needs to change and ask before editing.
+> Use $patchwatch to review this repository. Include build tools, containers, CI and runtime dependencies. Check official security notices and releases. Automatically open tested draft PRs for compatible security patches in this repository. Report everything else.
 
 Patchwatch separates a dependency range in a manifest from a locked version and from what's actually deployed. For example, a project can request Node 22, build from a floating container tag and still run an older image in production. Supply an authorized deployed SBOM or runtime inventory to check that last step.
 
 | Mode | Result |
 | --- | --- |
-| Ask first · default | Review the plan, then approve selected edits, branch pushes and draft PRs together. |
+| **Automatic draft PR · default** | Let the agent prepare compatible security patch releases on a separate branch after checks pass. Major upgrades, sensitive changes and uncertain fixes stay in review. |
+| Ask first | Review the plan, then approve selected edits, branch pushes and draft PRs together. |
 | Report only | Get findings and suggested changes without editing the project. |
-| Automatic draft PR · opt-in | Let the agent prepare compatible security patch releases on a separate branch after checks pass. Major upgrades, sensitive changes and uncertain fixes stay in review. |
 
-The agent handles research, edits, testing and Git operations using its available tools. Automatic mode requires explicit authorization and a destination. It leaves merging and deployment to the maintainer. See the [patch workflow](skills/patchwatch/references/patches.md).
+The agent handles research, edits, testing and Git operations using its available tools. Automatic mode uses the repository and push permissions authorized for the task. An audit-only request stays read-only. Missing permissions, unclear destinations or incomplete tests stop publication. The maintainer handles merging and deployment. See the [patch workflow](skills/patchwatch/references/patches.md).
 
 ## Repeat weekly
 
