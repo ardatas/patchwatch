@@ -350,5 +350,26 @@ class Patchwatch(unittest.TestCase):
         self.assertTrue(examples)
         for example in examples:
             self.assertIn(example, published)
-        for command in re.findall(r"`((?:npx skills add |[$/]patchwatch )[^\n`]+)`", readme):
+        for command in re.findall(r"`((?:npx skills (?:add|update) |[$/]patchwatch )[^\n`]+)`", readme):
             self.assertIn(f"`{command}`", page)
+
+
+    def test_patch_workflow_documents_review_required_drafts_and_worker_boundary(self):
+        """Guard published guidance, not live agent execution or permission."""
+        skill = SCRIPTS.parent
+        page = (skill / "SKILL.md").read_text()
+        rules = (skill / "references" / "patches.md").read_text()
+        workers = (skill / "references" / "subagents.md").read_text()
+        recurring = (skill / "references" / "recurring.md").read_text()
+        prompt = (skill / "agents" / "openai.yaml").read_text()
+        self.assertIn("### Standard draft", rules)
+        self.assertIn("### Review-required draft", rules)
+        self.assertIn("scope limited to stable same-minor patches does not permit the review-required tier", rules)
+        self.assertIn("REVIEW REQUIRED", rules)
+        self.assertIn("not a compatibility guarantee", rules)
+        self.assertIn("[subagent workflow](references/subagents.md)", page)
+        self.assertIn("Do not push, create a PR", workers)
+        self.assertIn("Assign a separate review/test worker from the author", workers)
+        self.assertIn("review-required draft PRs", recurring)
+        self.assertIn("review-required drafts", prompt)
+        self.assertIn("never merge or deploy", prompt)
