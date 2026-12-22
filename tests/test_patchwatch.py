@@ -366,7 +366,7 @@ class Patchwatch(unittest.TestCase):
         self.assertIn("### Review-required draft", rules)
         self.assertIn("scope limited to stable same-minor patches does not permit the review-required tier", rules)
         self.assertIn("REVIEW REQUIRED", rules)
-        self.assertIn("not a compatibility guarantee", rules)
+        self.assertIn("not treated as a compatibility guarantee", rules)
         self.assertIn("[subagent workflow](references/subagents.md)", page)
         self.assertIn("Do not push, create a PR", workers)
         self.assertIn("Assign a separate review/test worker from the author", workers)
