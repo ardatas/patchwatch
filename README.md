@@ -9,7 +9,7 @@ Find out what software your project uses, which versions need security fixes, an
 **1. In your terminal**, open your project folder and install Patchwatch with [npx](https://github.com/vercel-labs/skills).
 
 ```sh
-npx skills add ardatas/patchwatch --skill patchwatch
+npx skills add ardatas/patchwatch --skill patchwatch --project
 ```
 
 **2. In your coding agent**, open the same project and paste this first prompt.
@@ -89,13 +89,19 @@ open a PR.
 ### Open tested draft PRs
 
 ```text
-Use Patchwatch to fix confirmed security issues in this repository. For each
-compatible patch, run the tests, rescan, push a dedicated branch and open a
-draft PR against the default branch. Report anything blocked. Do not merge
-or deploy.
+Use Patchwatch to fix confirmed security issues in this repository. Use
+isolated subagents for independent security remediations if supported. Coordinate
+and independently review candidate branches, run relevant tests, rescan, and
+push only tested dedicated branches. Open draft PRs against the default branch.
+Use review-required drafts for necessary, tested minor or 0.x/transitive fixes.
+Report blocked items and verified PR links. Do not merge or deploy.
 ```
 
-This is the default for authorized patch work. For example, `2.4.1 → 2.4.2` can qualify. A move to `2.5.0` needs review. Missing tests, failed checks, sensitive changes or an unclear destination block automatic publication. [See the full patch rules](skills/patchwatch/references/patches.md).
+Stable same-minor patches can use the standard draft path. A necessary
+publisher-backed minor or 0.x/transitive security update may use a
+**review-required draft PR** when you authorize that broader scope, the exact
+dependency changes are verified, and relevant tests and the rescan pass.
+A draft is not approval to merge or deploy. [See the full patch rules](skills/patchwatch/references/patches.md).
 
 ### Schedule a weekly report
 
@@ -105,22 +111,22 @@ branch every Monday at 09:00 local time. Compare each run with the previous
 successful scan and send me a private summary. Do not edit or push code.
 ```
 
-Your agent needs a scheduler. Installing Patchwatch alone starts no background jobs. [See recurring checks and snapshot storage](skills/patchwatch/references/recurring.md).
+Your agent needs a scheduler. Installing Patchwatch alone starts no background jobs. [See recurring checks and snapshot storage](skills/patchwatch/references/recurring.md). See [scheduler setup](skills/patchwatch/references/scheduler.md) for a draft-PR routine with explicit subagent and parent verification, or a separately scoped, non-agent private OSV runner.
 
 ## Install for your agent
 
-Run **one** of these commands in your project terminal. Add `-g` to install across projects.
+Run **one** of these commands in the intended project terminal. The explicit `--project` scope avoids accidentally installing globally because of an installer setting. To install globally instead, replace `--project` with `-g`. Review the selected skill and agent before accepting the install.
 
 | Agent | Install in this project |
 | --- | --- |
-| [Codex](https://developers.openai.com/codex/skills/) | `npx skills add ardatas/patchwatch -a codex` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `npx skills add ardatas/patchwatch -a claude-code` |
-| Cursor | `npx skills add ardatas/patchwatch -a cursor` |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `npx skills add ardatas/patchwatch -a gemini-cli` |
-| [GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) | `npx skills add ardatas/patchwatch -a github-copilot` |
-| [OpenCode](https://opencode.ai/docs/skills/) | `npx skills add ardatas/patchwatch -a opencode` |
-| Windsurf | `npx skills add ardatas/patchwatch -a windsurf` |
-| Cline | `npx skills add ardatas/patchwatch -a cline` |
+| [Codex](https://developers.openai.com/codex/skills/) | `npx skills add ardatas/patchwatch --skill patchwatch --project -a codex` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `npx skills add ardatas/patchwatch --skill patchwatch --project -a claude-code` |
+| Cursor | `npx skills add ardatas/patchwatch --skill patchwatch --project -a cursor` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `npx skills add ardatas/patchwatch --skill patchwatch --project -a gemini-cli` |
+| [GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) | `npx skills add ardatas/patchwatch --skill patchwatch --project -a github-copilot` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `npx skills add ardatas/patchwatch --skill patchwatch --project -a opencode` |
+| Windsurf | `npx skills add ardatas/patchwatch --skill patchwatch --project -a windsurf` |
+| Cline | `npx skills add ardatas/patchwatch --skill patchwatch --project -a cline` |
 
 **Install globally for several agents at once**
 
@@ -135,7 +141,18 @@ npx skills list
 npx skills list -g
 ```
 
-If the skill is missing, restart your agent in the project folder. Use `--copy` during installation if your system cannot create symlinks.
+If the skill is missing, restart your agent in the project folder. Use
+`--copy` during installation if your system cannot create symlinks. When
+Patchwatch changes, stop any in-flight scans and refresh only the intended
+installation: `npx skills update patchwatch -p` for the project, or
+`npx skills update patchwatch -g` for global. Review the installer result and
+verify the active skill path and contents before restarting the agent. A
+project-local copy can differ from a global copy; do not assume one update
+refreshes both. A copy installed directly from a local checkout is not
+necessarily tracked as an updatable Git source; re-run the original scoped
+install from the reviewed local checkout instead. Never assume a successful
+installer exit means content changed. Do not run an unscoped update of every
+installed skill.
 
 ## Terminal commands
 

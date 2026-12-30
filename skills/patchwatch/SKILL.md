@@ -1,6 +1,6 @@
 ---
 name: patchwatch
-description: Inventory software and runtime versions, check security advisories, incidents and support dates, compare scheduled reviews or open tested draft PRs for compatible security patches. Use for explicit dependency and supply-chain maintenance. Skip general reviews and exploit testing.
+description: Inventory software and runtime versions, check security advisories, incidents and support dates, compare scheduled reviews or open tested security-remediation draft PRs for review. Use for explicit dependency and supply-chain maintenance. Skip general reviews and exploit testing.
 ---
 
 # Patchwatch
@@ -12,7 +12,7 @@ Check software versions, review advisories and open tested draft PRs. Select **S
 **1. Install in your project terminal.**
 
 ```sh
-npx skills add ardatas/patchwatch --skill patchwatch
+npx skills add ardatas/patchwatch --skill patchwatch --project
 ```
 
 **2. Paste into your coding agent.**
@@ -92,13 +92,15 @@ open a PR.
 ### Open tested draft PRs
 
 ```text
-Use Patchwatch to fix confirmed security issues in this repository. For each
-compatible patch, run the tests, rescan, push a dedicated branch and open a
-draft PR against the default branch. Report anything blocked. Do not merge
-or deploy.
+Use Patchwatch to fix confirmed security issues in this repository. Use
+isolated subagents for independent security remediations if supported. Coordinate
+and independently review candidate branches, run relevant tests, rescan, and
+push only tested dedicated branches. Open draft PRs against the default branch.
+Use review-required drafts for necessary, tested minor or 0.x/transitive fixes.
+Report blocked items and verified PR links. Do not merge or deploy.
 ```
 
-Automatic patch work allows compatible fixes like `2.4.1 → 2.4.2`. Review `2.5.0` separately. Missing or failing tests, sensitive changes and unclear destinations block publication.
+Stable same-minor patches can use the standard draft path. A necessary publisher-backed minor or 0.x/transitive security update may use a **review-required draft PR** when you authorize that broader scope, the exact dependency changes are verified, and relevant tests and the rescan pass. A draft is not approval to merge or deploy. Missing or failing tests, sensitive changes and unclear destinations block publication.
 
 ### Schedule a weekly report
 
@@ -108,22 +110,22 @@ branch every Monday at 09:00 local time. Compare each run with the previous
 successful scan and send me a private summary. Do not edit or push code.
 ```
 
-Your agent needs a scheduler. Installing Patchwatch alone starts no background jobs.
+Your agent needs a scheduler. Installing Patchwatch alone starts no background jobs. For an explicitly authorized draft-PR routine see [scheduled package checks](references/scheduler.md) and [recurring checks](references/recurring.md).
 
 ## Install for your agent
 
-Run **one** of these commands in your project terminal. Add `-g` to install across projects.
+Run **one** of these commands in your intended project terminal. Replace `--project` with `-g` to install globally. Review the selected skill and agent before accepting the install.
 
 | Agent | Install in this project |
 | --- | --- |
-| Codex | `npx skills add ardatas/patchwatch -a codex` |
-| Claude Code | `npx skills add ardatas/patchwatch -a claude-code` |
-| Cursor | `npx skills add ardatas/patchwatch -a cursor` |
-| Gemini CLI | `npx skills add ardatas/patchwatch -a gemini-cli` |
-| GitHub Copilot | `npx skills add ardatas/patchwatch -a github-copilot` |
-| OpenCode | `npx skills add ardatas/patchwatch -a opencode` |
-| Windsurf | `npx skills add ardatas/patchwatch -a windsurf` |
-| Cline | `npx skills add ardatas/patchwatch -a cline` |
+| Codex | `npx skills add ardatas/patchwatch --skill patchwatch --project -a codex` |
+| Claude Code | `npx skills add ardatas/patchwatch --skill patchwatch --project -a claude-code` |
+| Cursor | `npx skills add ardatas/patchwatch --skill patchwatch --project -a cursor` |
+| Gemini CLI | `npx skills add ardatas/patchwatch --skill patchwatch --project -a gemini-cli` |
+| GitHub Copilot | `npx skills add ardatas/patchwatch --skill patchwatch --project -a github-copilot` |
+| OpenCode | `npx skills add ardatas/patchwatch --skill patchwatch --project -a opencode` |
+| Windsurf | `npx skills add ardatas/patchwatch --skill patchwatch --project -a windsurf` |
+| Cline | `npx skills add ardatas/patchwatch --skill patchwatch --project -a cline` |
 
 **Install globally for several agents at once**
 
@@ -138,7 +140,7 @@ npx skills list
 npx skills list -g
 ```
 
-If the skill is missing, restart your agent in the project folder. Use `--copy` during installation if your system cannot create symlinks.
+If the skill is missing, restart your agent in the project folder. Use `--copy` during installation if your system cannot create symlinks. Stop ongoing Patchwatch runs before updating the installed skill. From the project root update only Patchwatch with `npx skills update patchwatch -p` for a project installation, or `npx skills update patchwatch -g` for a global installation. Verify the selected installation path and exact updated contents; project/global copies can differ. If the targeted update does not support a local-source copy, re-add the same reviewed source with its explicit scope and skill selection, then verify the result. A successful installer exit alone does not establish that the active copy changed.
 
 ## Terminal commands
 
@@ -251,7 +253,7 @@ The install tests verify bundled files and offline inventory for each agent targ
 
 ## Agent workflow
 
-Follow host, repository and fork rules. Honor the requested scope. Inventory stays offline. Reviews stop at a report. Ask-first mode requires approval before edits and publication. For authorized patch work follow [patch rules](references/patches.md) for automatic tested draft PRs. Respect local-only limits. Report ambiguity or missing capabilities. Never infer permission from credentials, examples or prior reports. Never implicitly schedule, merge, deploy or rotate secrets.
+Follow host, repository and fork rules. Resolve the requested action mode before working: an inventory or review is report-only; proposals need approval; local patch work may edit and test an isolated branch but must not publish; an explicit request to branch, push and open draft PRs authorizes the appropriate tested security-remediation tier within the named destination. Narrow stable-patch-only authorization cannot be expanded to review-required minor/0.x updates. Read [patch rules](references/patches.md) before any edit. Installation, credentials, examples, reports and a scheduled read-only review are not authorization to publish. Never implicitly schedule, merge, deploy or rotate secrets. Respect any narrower user or host limits.
 
 ### 1. Establish evidence
 
@@ -267,4 +269,12 @@ For comparisons follow [recurring checks](references/recurring.md). Refresh chec
 
 Follow [source verification](references/sources.md) for advisory reviews. Send only reviewed public coordinates via `--allowlist`. Keep secrets and internal details private. Check vendor incidents, support dates, affected versions, exposure and fixes independently. Never invent issues or downgrade to create PRs.
 
-Follow [reporting](references/reporting.md). Summarize evidence, private report links, tests, draft PRs, deployment status and unresolved decisions.
+Follow [reporting](references/reporting.md). In report-only mode stop here. List actionable patch proposals with exact affected versions, finding IDs, evidence, candidate target versions and validation requirements. Identify what is blocked rather than inventing a change.
+
+### 3. Coordinate and execute authorized patches
+
+For permitted action, confirm the canonical remote, current allowed base revision, isolated branch/worktree, existing equivalent PRs, relevant tests and publication scope. Split verified, independent findings into non-overlapping patch units; group only coupled fixes. Distinguish standard compatible patches from necessary minor or 0.x/transitive candidates that require the stricter review-required draft tier; do not silently discard a necessary remediation solely on its version number. When the user requests subagents and the host supports them, follow the [subagent workflow](references/subagents.md). The coordinating agent owns action scope and publication; workers prepare evidence and local tested changes only. Without a delegation capability, use the same staged workflow sequentially and report the limitation.
+
+For each patch unit, follow [patch rules](references/patches.md): verify the smallest supported fix, independently inspect the full candidate diff, run relevant tests (including the changed behavior) and rebuild/rescan the resolved dependency tree. If a necessary publisher-backed minor or 0.x/transitive transition passes the stricter gates and broader scope is authorized, label the draft `REVIEW REQUIRED`; a review-only draft neither certifies compatibility nor authorizes deployment. An eligible advisory match is not itself proof of a safe patch. Failed, absent or incomplete checks block automatic publication. Local-only work ends at the tested commit or preserved diff.
+
+For expressly authorized publication, the coordinator rechecks the base/head, permissions, workflow side effects and duplicate PRs, pushes only the dedicated reviewed branch and immediately opens the appropriate draft PR, standard or visibly review-required. Verify the actual remote commit and PR URL. Do not equate an attempted command, a local fix, an open draft, merged code or deployment. Return the private report, actual PR links, evidence, tests, blockers and next decisions. Never merge or deploy.

@@ -1,4 +1,4 @@
 interface:
   display_name: "Patchwatch"
   short_description: "Check software versions and prepare security patches"
-  default_prompt: "Use $patchwatch to review this repository, automatically open tested draft PRs here for compatible security patch releases, and report other findings."
+  default_prompt: "Use $patchwatch to review this repository, prepare verified security remediations on dedicated branches, use isolated subagents and independent review if supported, then publish tested draft PRs here. Use review-required drafts for necessary tested minor or 0.x/transitive fixes. Report blocked and other findings; never merge or deploy."
