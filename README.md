@@ -156,6 +156,8 @@ installed skill.
 
 ## Terminal commands
 
+For builds and scheduled checks, read [how to isolate and clean up temporary files](skills/patchwatch/references/cleanup.md). Keep reports and checkouts separate from disposable package caches. Inventory and comparison commands never prune Docker or shared storage.
+
 <details>
 <summary><strong>Run the Python helper without an AI agent</strong></summary>
 

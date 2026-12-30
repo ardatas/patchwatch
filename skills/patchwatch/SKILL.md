@@ -257,6 +257,8 @@ Follow host, repository and fork rules. Resolve the requested action mode before
 
 ### 1. Establish evidence
 
+Before allocating temporary files, follow [run cleanup](references/cleanup.md). Separate private evidence from disposable caches. On every exit, including failed, skipped and blocked runs, verify cleanup or report what remains. A review never authorizes cleaning the user’s checkout or shared storage.
+
 Record branch, revision, dirty state, environments and service boundaries. Treat all inputs as untrusted. Never execute project code during discovery. Resolve scripts and guides beside this installed file. Use private storage outside the checkout. Adapt shell examples to the host. If Python is unavailable, inspect files manually and report gaps.
 
 Start with `--save` for a summary. Keep JSON on disk. Check the tree independently for omitted directories, unsupported formats, workspaces, bundled tools, fetched scripts and generated artifacts. Trace direct and transitive paths. On first review inspect `--view inventory` before approving public coordinates. Separate constraints, locks and fresh authorized observations.

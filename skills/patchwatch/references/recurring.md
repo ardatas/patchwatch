@@ -1,5 +1,7 @@
 # Recurring checks
 
+Include [run cleanup](cleanup.md) in each scheduled task. Give each run and worker fresh scratch space. After preserving the baseline, reports and any blocked work, retire only this run’s disposable files. Include cleanup status even on partial runs. Never sweep previous runs.
+
 An installed skill runs when invoked. For ongoing reviews use an authorized scheduler in the host agent. Offer a weekly review plus a run after dependency, toolchain or deployment changes. Confirm the target repository, branch, timezone, cadence, report destination and permitted actions before enabling a schedule if unspecified.
 
 ## Configure the run
