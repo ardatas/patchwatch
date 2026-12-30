@@ -1,5 +1,7 @@
 # Patch workflow
 
+Plan [run cleanup](cleanup.md) before installing dependencies. Keep candidate branches, changes and test evidence recoverable on every exit. The coordinator handles cleanup after all workers finish.
+
 | Mode | Authorization and stopping point |
 |---|---|
 | Report only | Return findings and proposed changes. Stop there. |
